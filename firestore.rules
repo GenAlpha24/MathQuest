@@ -163,6 +163,21 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // ---- spellingScores/{uid}: Spelling Stars public leaderboard. Anonymous sign-in is
+    //      enough. A player writes only their own row (nickname <=12 chars, score never goes down).
+    match /spellingScores/{uid} {
+      allow read: if true;
+      allow create: if isSelf(uid) && validSpelling();
+      allow update: if isSelf(uid) && validSpelling() && incoming().score >= existing().score;
+      allow delete: if false;
+    }
+    function validSpelling() {
+      return incoming().keys().hasOnly(['name','score','grade','updated'])
+        && incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 12
+        && incoming().score is int && incoming().score >= 0 && incoming().score <= 100000
+        && incoming().grade is string && incoming().grade.size() <= 3;
+    }
+
     // ---- usage/{id}: generation quota counters + in-flight lock. Admin SDK only. [A20]
     match /usage/{id} {
       allow read, write: if false;
