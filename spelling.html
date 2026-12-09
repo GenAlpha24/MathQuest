@@ -1,0 +1,199 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spelling Stars</title>
+<style>
+  body{font-family:"Comic Sans MS",system-ui,sans-serif;background:#e8f4ff;margin:0;text-align:center;color:#234}
+  main{max-width:520px;margin:20px auto;padding:20px;background:#fff;border-radius:20px;box-shadow:0 4px 12px #0002}
+  h1{margin:0 0 10px}
+  button{font-size:1.2rem;padding:10px 18px;margin:6px;border:0;border-radius:12px;background:#4a90e2;color:#fff;cursor:pointer}
+  button:hover{background:#357abd}
+  input{font-size:1.6rem;padding:10px;width:80%;text-align:center;border:3px solid #4a90e2;border-radius:12px;text-transform:lowercase}
+  #hint{font-size:2rem;letter-spacing:8px;margin:12px;min-height:2.4rem}
+  #msg{font-size:1.4rem;min-height:2rem;margin:10px}
+  .ok{color:#2a9d3f}.no{color:#d63a3a}
+  select{font-size:1rem;padding:6px;border-radius:8px}
+  #stars{font-size:1.6rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>⭐ Spelling Stars ⭐</h1>
+  <div style="margin-bottom:8px">Game: <select id="mode"><option value="spell">✏️ Spell the word</option><option value="vocab">📖 Word meaning</option></select></div>
+  <div>Grade: <select id="level"><option value="k">Kindergarten</option><option value="g1">1st Grade</option><option value="g2">2nd Grade</option><option value="g3">3rd Grade</option><option value="g4">4th Grade</option><option value="g5">5th Grade</option></select>  Level: <select id="diff"><option value="simple">Simple</option><option value="medium">Medium</option><option value="complex">Complex</option></select>
+  </div>
+  <p>Score: <b id="score">0</b> &nbsp; Streak: <b id="streak">0</b></p>
+  <div id="stars"></div>
+  <button id="say">🔊 Hear the word</button>
+  <div id="clue" style="font-size:1.3rem;margin:12px;display:none"></div>
+  <div id="choices" style="display:none"></div>
+  <div id="hint"></div>
+  <input id="answer" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Type the word">
+  <div id="spellBtns">
+    <button id="check">Check ✔</button>
+    <button id="hintBtn">Hint 💡</button>
+    <button id="skip">Skip ➜</button>
+  </div>
+  <div id="msg"></div>
+</main>
+<main>
+  <h2>🏆 Global Leaderboard</h2>
+  <div id="me"></div>
+  <ol id="board" style="text-align:left;font-size:1.2rem"><li>Loading...</li></ol>
+</main>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getFirestore, doc, setDoc, collection, query, orderBy, limit, getDocs, serverTimestamp }
+    from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+  const app = initializeApp({
+    apiKey: "AIzaSyDRNgB_mcdVfc-hiCLXisMmut8wvxdoeJg",
+    authDomain: "mathquest-ca395.firebaseapp.com",
+    projectId: "mathquest-ca395",
+    appId: "1:1044106391627:web:cd87243524ae7fa78a5dce"
+  });
+  const auth = getAuth(app), db = getFirestore(app);
+  const esc = s => s.replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+  async function load() {
+    try {
+      const snap = await getDocs(query(collection(db, "spellingScores"), orderBy("score", "desc"), limit(10)));
+      const medals = ["🥇", "🥈", "🥉"];
+      $("board").innerHTML = snap.empty ? "<li>Be the first!</li>" :
+        snap.docs.map((d, i) => { const x = d.data();
+          return `<li>${medals[i] || ""} <b>${esc(x.name)}</b> (${esc(x.grade)}) - ${x.score}</li>`; }).join("");
+    } catch (e) { $("board").innerHTML = "<li>Leaderboard unavailable right now.</li>"; console.warn(e); }
+  }
+  window.Board = {
+    load,
+    async submit(name, score, grade) {
+      try {
+        if (!auth.currentUser) await signInAnonymously(auth);
+        await setDoc(doc(db, "spellingScores", auth.currentUser.uid),
+          { name, score, grade, updated: serverTimestamp() });
+        load();
+      } catch (e) { console.warn("Score not saved", e); }
+    }
+  };
+  load();
+</script>
+<script>
+// Each entry: word|meaning|sentence. Levels follow word MEANING (see rubric):
+// simple = everyday/picturable, medium = stretch word solvable from clues, complex = built from parts / subject term / big idea.
+const DATA = {
+  k:{
+    simple:["cat|a small furry pet that purrs|The cat sat on my lap.","dog|a pet that barks and wags its tail|The dog ran to get the ball.","sun|the bright star that gives us light and heat|The sun is warm today.","hat|something you wear on your head|I wore a hat in the snow.","cup|a small bowl with a handle for drinking|Please fill my cup with milk.","bed|the place where you sleep|I read a book in my bed.","run|to move fast on your feet|I can run very fast.","fish|an animal that lives and swims in water|The fish swam in the pond."],
+    medium:["huge|very, very big|An elephant is huge.","tiny|very, very small|An ant is tiny.","giggle|to laugh in a silly way|The joke made me giggle.","shout|to yell in a loud voice|Do not shout in the library.","gentle|soft and careful, not rough|Be gentle with the baby bunny.","sleepy|ready to go to sleep|I felt sleepy after dinner.","hop|to jump like a bunny|The frog can hop.","bright|full of light, shining|The moon is bright tonight."],
+    complex:["rainbow|an arch of colors in the sky after rain|We saw a rainbow after the storm.","playground|a place outside with swings and slides|We play at the playground.","unhappy|not happy; sad|He was unhappy when his toy broke.","helpful|ready to help others|A helpful friend carried my bag.","habitat|the place where an animal lives|A pond is a frog's habitat.","seasons|the four parts of the year: winter, spring, summer, fall|There are four seasons in a year.","kindness|being nice and caring to others|Sharing is an act of kindness.","backpack|a bag you wear on your back|I put my lunch in my backpack."]},
+  g1:{
+    simple:["ship|a very big boat|The ship sailed across the sea.","frog|a green animal that hops and lives near water|The frog jumped into the pond.","rain|water that falls from clouds|The rain made puddles.","cake|a sweet food baked for a party|We ate cake on my birthday.","tree|a tall plant with a trunk and leaves|A bird sat in the tree.","stop|to not move anymore|Stop at the red light.","flag|a piece of cloth with colors or a picture|The flag waved in the wind.","chin|the part of your face below your mouth|He rested his chin on his hand."],
+    medium:["glad|happy about something|I am glad you came to my party.","quiet|making very little sound|Please be quiet in the library.","scared|afraid|The loud thunder made me scared.","begin|to start|We begin class at nine.","pretty|nice to look at|She picked a pretty flower.","shiny|bright and smooth, like it shines|The new coin was shiny.","trade|to give one thing and get another|I will trade my apple for your grapes.","crawl|to move on your hands and knees|The baby can crawl."],
+    complex:["rewind|to wind back again|Please rewind the tape to the start.","careful|full of care; paying attention|Be careful with the hot soup.","weather|what it is like outside, like sunny or rainy|The weather is cold today.","planet|a big round world that circles a star|Earth is our planet.","insect|a small animal with six legs|A bee is an insect.","friendship|being friends|Our friendship is special.","sunlight|light that comes from the sun|Plants need sunlight to grow.","repeat|to say or do again|Please repeat the word."]},
+  g2:{
+    simple:["float|to rest on top of water|A leaf can float on a pond.","brown|the color of dirt|The bear has brown fur.","carry|to hold something and take it somewhere|I carry my lunch to school.","happy|feeling good and glad|The puppy looks happy.","kitchen|the room where food is cooked|Mom cooks in the kitchen.","garden|a place where flowers or vegetables grow|We grow beans in the garden.","wagon|a cart with four wheels you can pull|He pulled the wagon up the hill.","pillow|a soft cushion for your head|I hug my pillow at night."],
+    medium:["enormous|extremely big|The whale is enormous.","delicious|tasting very good|The soup was delicious.","whisper|to talk in a very soft voice|I whisper secrets to my friend.","curious|wanting to know or learn more|The curious cat sniffed the box.","hurry|to move or act fast|We must hurry or we will be late.","nervous|a little afraid or worried|I felt nervous before my show.","journey|a long trip|The journey took three days.","wander|to walk around with no plan|We wander through the park."],
+    complex:["unfair|not fair|It is unfair to cut in line.","disagree|to not think the same way|I disagree with your idea.","underground|below the surface of the earth|Moles live underground.","migrate|to move to another place for the season|Birds migrate south in fall.","community|a group of people who live in the same area|Our community built a new park.","predator|an animal that hunts other animals|A lion is a predator.","photograph|a picture taken with a camera|I took a photograph of the beach.","invention|a new thing someone made for the first time|The light bulb was a great invention."]},
+  g3:{
+    simple:["rabbit|a small animal with long ears that hops|The rabbit nibbled a carrot.","yellow|the color of a banana|The sun looks yellow.","castle|a big stone home for kings and queens|The knight lived in a castle.","orange|a round fruit with a thick peel|I peeled an orange.","bridge|a path built over water or a road|We drove over the bridge.","ladder|steps you climb to reach high places|He climbed the ladder.","farmer|a person who grows crops or raises animals|The farmer milked the cow.","thunder|the loud boom after lightning|Thunder shook the house."],
+    medium:["brilliant|very bright or very smart|The brilliant stars filled the sky.","ancient|very, very old|Ancient ruins sat on the hill.","fragile|easy to break|Be careful, the glass is fragile.","reluctant|not wanting to do something|He was reluctant to jump in the cold lake.","vanish|to disappear suddenly|The magician made the rabbit vanish.","cautious|careful to avoid danger|Be cautious on the icy path.","fierce|wild and strong, a little scary|The fierce lion roared.","generous|happy to give and share|The generous girl shared her toys."],
+    complex:["disappear|to go out of sight|The sun will disappear behind the hill.","transparent|clear enough to see through|Glass is transparent.","equator|the imaginary line around the middle of Earth|It is hot near the equator.","ecosystem|living things and their surroundings working together|A pond is a small ecosystem.","democracy|a way of ruling where people vote|In a democracy, people vote for leaders.","perimeter|the distance around the edge of a shape|The perimeter of the square is 12 inches.","unbelievable|too amazing to believe|The magic trick was unbelievable.","evaporate|to change from liquid into gas|Puddles evaporate in the sun."]},
+  g4:{
+    simple:["mountain|a very high hill|We hiked up the mountain.","island|land with water all around it|Hawaii is an island.","library|a place with books you can borrow|I got a book at the library.","desert|a very dry place with little rain|Cactus plants grow in the desert.","volcano|a mountain that can erupt with hot lava|The volcano spewed lava.","captain|the leader of a ship or team|The captain steered the ship.","treasure|gold, jewels or things worth a lot|The pirates buried the treasure.","canyon|a deep valley with steep sides|We hiked into the canyon."],
+    medium:["ferocious|extremely fierce and wild|The ferocious tiger growled.","hesitate|to pause because you are unsure|Do not hesitate to ask for help.","abandon|to leave and not come back|They had to abandon the sinking ship.","magnificent|very grand and beautiful|The palace was magnificent.","exhausted|extremely tired|After the race, I was exhausted.","astonished|very surprised|She was astonished by the gift.","persuade|to get someone to agree by giving reasons|I will persuade Mom to get a dog.","eager|really wanting to do something|We were eager to start the game."],
+    complex:["precipitation|rain, snow, or other water falling from the sky|Rain and snow are types of precipitation.","photosynthesis|how plants make food from sunlight|Plants use photosynthesis to make food.","hemisphere|one half of the Earth|Canada is in the northern hemisphere.","constitution|the set of main laws of a country|The constitution sets out the rules for the government.","nutrition|the food and nutrients your body needs|Good nutrition helps you grow.","unforgettable|so special you will always remember|The trip was unforgettable.","metamorphosis|a big change in body form, like a caterpillar becoming a butterfly|A butterfly goes through metamorphosis.","civilization|a large, organized society|Ancient Egypt was a great civilization."]},
+  g5:{
+    simple:["elephant|the biggest land animal, with a trunk|The elephant sprayed water with its trunk.","chocolate|a sweet brown treat|I love chocolate ice cream.","neighbor|someone who lives next door|My neighbor waters our plants.","calendar|a chart showing days and months|I marked the date on the calendar.","adventure|an exciting trip or experience|We went on a camping adventure.","telescope|a tool for looking at faraway stars|We saw Saturn through a telescope.","skeleton|all the bones in a body|The skeleton holds up your body.","medicine|something you take to feel better|The nurse gave me medicine."],
+    medium:["dilemma|a hard choice between two options|He had a dilemma about which team to join.","ponder|to think about something carefully|I ponder the answer before I speak.","vivid|very bright or clear|The painting had vivid colors.","inevitable|sure to happen|Winter is inevitable, so we pack coats.","bewildered|very confused|She was bewildered by the maze.","fascinating|so interesting you can't look away|The documentary was fascinating.","resilient|able to bounce back after trouble|The resilient plant grew back after the frost.","sincere|honest and meaning what you say|He gave a sincere apology."],
+    complex:["pronunciation|the way a word is said|Check the pronunciation in the dictionary.","conscience|your inner sense of right and wrong|My conscience told me to tell the truth.","hypothesis|an idea you test in an experiment|Her hypothesis was that plants grow faster in light.","legislature|the group that makes laws|The legislature voted on the new law.","immigration|moving to a new country to live|Immigration brought many families to America.","adaptation|a body part or behavior that helps a living thing survive|Webbed feet are an adaptation for swimming.","sustainable|able to continue without using up resources|Solar power is sustainable.","irrelevant|not connected to the topic|That detail is irrelevant to the story."]}
+};
+const parse=s=>{const [w,m,x]=s.split("|");return{w,m,x};};
+let cur=null, tries=0, hintLevel=0, score=+localStorage.spellScore||0, streak=0, queue=[];
+let nick=localStorage.spellName||"";
+const $=id=>document.getElementById(id);
+const mode=()=>$("mode").value;
+function getNick(){
+  while(!nick){
+    nick=(prompt("Pick a nickname for the leaderboard (max 12 letters).\nDon't use your real name!")||"").trim().slice(0,12);
+  }
+  localStorage.spellName=nick;
+  return nick;
+}
+function speak(t){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(t); u.rate=0.8; speechSynthesis.speak(u);
+}
+function say(){
+  if(!cur) return;
+  speak(mode()==="spell" ? cur.w : cur.m+". "+cur.x.replace(new RegExp(cur.w,"i"),"blank"));
+}
+function pool(){ return DATA[$("level").value][$("diff").value].map(parse); }
+function next(){
+  if(!queue.length) queue=pool().sort(()=>Math.random()-.5);
+  cur=queue.pop(); tries=0; hintLevel=0;
+  $("msg").textContent=""; $("hint").textContent=""; $("answer").value="";
+  const spell=mode()==="spell";
+  $("answer").style.display=$("spellBtns").style.display=spell?"":"none";
+  $("clue").style.display=$("choices").style.display=spell?"none":"";
+  if(spell){ $("answer").focus(); }
+  else {
+    $("clue").innerHTML="<b>"+cur.m+"</b><br><i>"+cur.x.replace(new RegExp(cur.w,"i"),"_____")+"</i>";
+    const others=pool().filter(p=>p.w!==cur.w).sort(()=>Math.random()-.5).slice(0,3);
+    $("choices").innerHTML="";
+    [cur,...others].sort(()=>Math.random()-.5).forEach(p=>{
+      const b=document.createElement("button"); b.textContent=p.w;
+      b.onclick=()=>pick(b,p.w); $("choices").appendChild(b);
+    });
+  }
+  say();
+}
+function show(){
+  $("score").textContent=score; $("streak").textContent=streak;
+  $("stars").textContent="⭐".repeat(Math.min(Math.floor(score/10),20));
+}
+function right(pts){
+  score+=pts; streak++; show();
+  localStorage.spellScore=score;
+  const g=$("level").selectedOptions[0].textContent.replace(/\D/g,"")||$("level").value.toUpperCase();
+  if(window.Board) window.Board.submit(getNick(),score,g.slice(0,3));
+  $("msg").innerHTML='<span class="ok">🎉 Great job! +'+pts+'</span>';
+  speak("Great job!");
+  setTimeout(next,1300);
+}
+function check(){
+  const a=$("answer").value.trim().toLowerCase();
+  if(!a) return;
+  if(a===cur.w) return right(Math.max(3-tries,1)*(hintLevel?1:2));
+  tries++; streak=0; show();
+  if(tries>=3){
+    $("msg").innerHTML='<span class="no">The word is: <b>'+cur.w+'</b></span>';
+    speak(cur.w.split("").join(" "));
+    setTimeout(next,3500);
+  } else {
+    $("msg").innerHTML='<span class="no">Almost! Try again 💪</span>';
+    $("answer").select();
+  }
+}
+function pick(btn,w){
+  if(w===cur.w) return right(tries?1:2);
+  tries++; streak=0; show(); btn.disabled=true; btn.style.background="#bbb";
+  if(tries>=2){
+    $("msg").innerHTML='<span class="no">The word is: <b>'+cur.w+'</b></span>';
+    setTimeout(next,2500);
+  } else $("msg").innerHTML='<span class="no">Not quite. Try again 💪</span>';
+}
+$("say").onclick=say;
+$("check").onclick=check;
+$("skip").onclick=next;
+$("level").onchange=$("diff").onchange=$("mode").onchange=()=>{queue=[];next();};
+$("hintBtn").onclick=()=>{
+  hintLevel++;
+  const n=Math.min(hintLevel,cur.w.length-1);
+  $("hint").textContent=cur.w.split("").map((c,i)=>i<n?c:"_").join(" ");
+};
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter")check();});
+show(); next();
+</script>
+</body>
+</html>
