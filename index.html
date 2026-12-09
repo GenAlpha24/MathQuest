@@ -414,6 +414,9 @@
   #start > :last-child { margin-bottom:auto; }
   #homeCreate { display:none; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; margin:4px 0 14px; }
   #homeCreate.show { display:flex; }
+  #homeSpelling { display:flex; justify-content:center; margin:4px 0 14px; }
+  #homeSpelling a.btn { display:inline-block; text-decoration:none; background:#74c0fc; box-shadow:0 4px 0 #339af0; color:#fff; }
+  #homeSpelling a.btn:focus-visible { outline:3px solid #ff5a8c; }
   #battle .monster-face { font-size: 44px; margin-bottom: 2px; }
   #battle .feedback { font-size: 18px; min-height: 22px; margin-top: 8px; }
   #battle .battle-tools { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; justify-content:center; }
@@ -639,6 +642,9 @@
       <div id="homeCreate">
         <button class="btn big" id="homeCreateBtn">✨ Create a Game</button>
         <button class="btn small" id="homeMyGamesBtn">🎮 My games</button>
+      </div>
+      <div id="homeSpelling">
+        <a class="btn small" id="homeSpellingBtn" href="spelling.html" aria-label="Spelling Stars: open the spelling game">✏️ Spelling Stars</a>
       </div>
       <div id="speedPick">
         <p style="margin-bottom:8px;">Pick the running speed:</p>
