@@ -1531,7 +1531,7 @@
   const GRAVITY = 0.8;
   const JUMP_V = -14;
   // Run speed is adjustable: 1 = Slow, 2 = Normal, 3 = Fast (saved per user)
-  const SPEED_VALUES = { 1: 2.2, 2: 3.2, 3: 4.4 };
+  const SPEED_VALUES = { 1: 2.2, 2: 3.2, 3: 5.5 };
   const SPEED_NAMES = { 1: "Slow", 2: "Normal", 3: "Fast" };
   let speedSetting = 2;
   let scrollSpeed = SPEED_VALUES[speedSetting];
@@ -5255,7 +5255,8 @@
       }
       if (o.type === "icicle") {
         const distX = (o.x - worldOffset) - player.x;
-        if (o.phase === "hanging" && distX < 140 && distX > -10) {
+        // trigger earlier at speeds above the old Fast (4.4) so it still lands in time
+        if (o.phase === "hanging" && distX < 140 * Math.max(1, scrollSpeed / 4.4) && distX > -10) {
           o.phase = "falling"; // player is near -> let go
         }
         if (o.phase === "falling") {
