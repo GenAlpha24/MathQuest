@@ -743,7 +743,7 @@
         <p style="margin-top:10px;"><b>Move:</b> Your hero runs on its own. Press <b>Space</b> or <b>↑</b> to jump (or tap the game on touch screens). Jump over the spikes. You can land safely on top of the gray rocks and the cactuses, just don't run straight into their side. Watch out for flying birds, stay on the ground to pass under them! Jump over spinning saw blades, flames, and rolling logs, and time your jumps to dodge the low-flying bats and swinging spikeballs. Watch for geysers that erupt from the ground, wait for them to rest before running past. Bounce on red springs to launch extra high, dodge rolling boulders, and run clear of falling icicles. Jump over the green poisonous mist, don't breathe it! Hop over the wiggly worms, the slow snails 🐌, the big bears, slithering snakes, buzzing beehives, and bubbling slime puddles too. And jump over the holes and ponds in the ground, falling in costs a life. Hitting an obstacle costs a life too.</p>
         <p style="margin-top:10px;"><b>Monster battles:</b> When you reach a monster, a math question appears. Pick the correct answer before the timer runs out, either tap a choice, or press <b>T</b> to jump to the type box, type your answer, and press Enter. Every correct answer earns you a life ❤️ (and answering fast gives bonus points), and 5 correct answers in a row earns a bonus life! 🔥 A wrong answer or running out of time costs a life and breaks your streak.</p>
         <p style="margin-top:10px;"><b>Lives:</b> You start with 3. Clearing a whole level rewards you with +1 life, and grabbing a gem 💎 gives +1 life too. ❤️</p>
-<p style="margin-top:10px;"><b>Treasure chests:</b> Grab a chest 🎁 for a surprise advantage, +5 lives, a shield 🛡 that blocks your next hit, extra time on upcoming questions ⏱, or bonus points ⭐. Chests can also hold these perks (active ones show in a little bar at the top left, under the message line):</p>
+<p style="margin-top:10px;"><b>Treasure chests:</b> Grab a chest 🎁 for a surprise advantage, +5 lives, a shield 🛡 that blocks your next hit, extra time on upcoming questions ⏱, or bonus points ⭐. Chests can also hold these perks (active ones show in a little bar at the top left, under the message line). Watch out, some chests are <b>tricks</b>! A trick chest is a silly oops that never costs a life or a point (see the list below the perks):</p>
       <ul style="margin:6px 0 0 22px;">
         <li>🎯 <b>50/50:</b> two wrong answers vanish on your next 2 questions (store up to 4).</li>
         <li>⏭ <b>Free Skip:</b> tap the Free Skip button in a battle to pass a question with no penalty (no points or life either). Store up to 2.</li>
@@ -752,6 +752,14 @@
         <li>🐌 <b>Slow-Mo:</b> the hero runs slower for 5 seconds, so it's easier to time jumps.</li>
         <li>🦘 <b>Super Jump:</b> your next 4 jumps go higher (store up to 8).</li>
         <li>🔥 <b>Streak Saver:</b> your answer streak survives your next mistake (you still lose the life). Store up to 2.</li>
+      </ul>
+      <p style="margin-top:8px;"><b>Trick chests</b> (they show in an orange pill under the perk bar, only one trick at a time, and they end when the level does):</p>
+      <ul style="margin:6px 0 0 22px;">
+        <li>💨 <b>Zoomies:</b> your hero zooms about 20% faster for 6 seconds (never faster than a safe top speed).</li>
+        <li>🥾 <b>Heavy Boots:</b> your next 3 jumps are a little lower. You can still clear everything!</li>
+        <li>⏱️ <b>Quick Quiz:</b> your next 2 questions have less time (never under 4 seconds).</li>
+        <li>🫧 <b>Oops, Fewer Helpers:</b> one helper you saved up floats away. If you have none, phew, nothing happens!</li>
+        <li>🎩 <b>Silly Hat:</b> you wear a funny hat for the level. No oops at all, just fancy.</li>
       </ul>
       <p style="margin-top:6px;">Timed perks pause when you pause or fight a monster. Lucky perks you haven't used stay with you through levels, but are cleared when a new run starts or the game ends.</p>
         <p style="margin-top:10px;"><b>Mega gem:</b> Collect <b>most</b> of the gems in a level and a rainbow <b>mega-rare gem</b> ✨ appears near the finish, a mega gem is worth 4 gems (+4 lives)! And if you reach the end having collected most of the gems, you earn the mega gem anyway as a bonus. You also earn a mega gem each time you stockpile lots of lives (every 10 lives). Your mega gem count is shown in the HUD.</p>
@@ -1585,9 +1593,30 @@
   let superJumpsLeft = 0; // upcoming jumps that go higher
   let magnetSteps = 0;    // gem magnet time remaining
   let slowMoSteps = 0;    // slow-motion time remaining
+  // Trick chests (mild, silly disadvantages). They never touch lives, score or
+  // saved progress. At most one lasting trick is active: a new one replaces the
+  // old. Like timed perks they count in update() steps / uses (so they freeze
+  // while paused or in a battle) and end when the level does.
+  const ZOOM_STEPS = 360;      // Zoomies lasts 6 seconds
+  const ZOOM_FACTOR = 1.2;     // hero runs 20% faster...
+  const ZOOM_CAP = 6.2;        // ...but never faster than this (px/step)
+  const BOOTS_JUMP = 0.85;     // Heavy Boots: jump height multiplier (15% lower, same air time)
+  let jumpG = 1;               // gravity/velocity scale of the current jump (1 = normal)
+  const QUICK_FACTOR = 0.7;    // Quick Quiz: 30% less question time...
+  const QUICK_FLOOR = 4;       // ...but never below 4 seconds
+  let zoomSteps = 0;      // Zoomies time remaining
+  let bootsLeft = 0;      // upcoming jumps that are lower
+  let quickLeft = 0;      // upcoming questions with less time
+  let hatOn = false;      // Silly Hat: cosmetic only
+  function clearTricks() {
+    zoomSteps = bootsLeft = quickLeft = 0;
+    hatOn = false;
+    jumpG = 1;
+  }
   function resetPerks() {
     fiftyLeft = skipsLeft = doubleLeft = saverLeft = superJumpsLeft = 0;
     magnetSteps = slowMoSteps = 0;
+    clearTricks();
   }
   const MEGA_PER_GAME = 4;   // at most 4 mega gems may be earned per game/run
   let megaGemsThisRun = 0;   // how many earned in the current run (reset each run)
@@ -2134,6 +2163,7 @@
     endCustomRun();
     stopMusic();
     stopTimer();
+    resetPerks(); // no chest perks or tricks leak into the next session
     paused = false;
     prePauseState = null;
     scratchOpen = false;
@@ -4149,6 +4179,7 @@
     chests = [];
     monsters = [];
     magnetSteps = 0; slowMoSteps = 0; // timed perks end with the level
+    clearTricks();                    // so do trick-chest disadvantages
     worldOffset = 0;
     player.y = GROUND_Y; player.vy = 0; player.onGround = true;
 
@@ -4482,6 +4513,13 @@
 
   function startTimer() {
     timeLeft = QUESTION_SECONDS; // fresh full time for a new question
+    // Trick chest "Quick Quiz": 30% less time, never below the floor.
+    if (quickLeft > 0) {
+      quickLeft--;
+      timeLeft = Math.max(QUICK_FLOOR, QUESTION_SECONDS * QUICK_FACTOR);
+      if (battleQuestionsNeeded <= 1) el.feedback.textContent = "⏱️ Quick Quiz! Less time on this one";
+      else el.feedback.textContent += " ⏱️ Quick Quiz!";
+    }
     // Chest "extra time" advantage: add 8s to the next few questions.
     if (extraTimeQuestions > 0) {
       timeLeft += 8;
@@ -4955,7 +4993,9 @@
   // ---- Input ----
   function jump() {
     if (state === "playing" && player.onGround) {
+      jumpG = 1;
       if (superJumpsLeft > 0) { superJumpsLeft--; player.vy = JUMP_V * SUPER_JUMP; }
+      else if (bootsLeft > 0) { bootsLeft--; jumpG = BOOTS_JUMP; player.vy = JUMP_V * BOOTS_JUMP; } // trick: Heavy Boots (gravity scales too, so air time stays the same)
       else player.vy = JUMP_V;
       player.onGround = false;
       sfx.jump();
@@ -5186,13 +5226,18 @@
       slowMoSteps--;
       spd = Math.max(scrollSpeed * SLOWMO_FACTOR, Math.min(scrollSpeed, SLOWMO_FLOOR));
     }
+    // Trick chest Zoomies: 20% faster, capped so every obstacle stays clearable.
+    if (zoomSteps > 0) {
+      zoomSteps--;
+      spd = Math.max(spd, Math.min(spd * ZOOM_FACTOR, ZOOM_CAP));
+    }
     worldOffset += spd;
 
     // remember where the player's feet were before moving this frame,
     // so we can tell "landing on top of a rock" from "running into its side"
     const prevFeet = player.y;
 
-    player.vy += GRAVITY;
+    player.vy += GRAVITY * jumpG;
     player.y += player.vy;
 
     // Is the player currently over a hole in the ground?
@@ -5200,7 +5245,7 @@
 
     if (player.y >= GROUND_Y && !overHole) {
       // solid ground: land normally
-      player.y = GROUND_Y; player.vy = 0; player.onGround = true;
+      player.y = GROUND_Y; player.vy = 0; player.onGround = true; jumpG = 1;
     } else if (player.y >= GROUND_Y && overHole) {
       // over a gap: the player falls in and loses a life
       player.onGround = false;
@@ -5290,6 +5335,7 @@
       if (o.type === "spring" && player.vy >= 0 &&
           prevFeet <= oy + 10 && player.y <= oy + oh) {
         player.y = oy;
+        jumpG = 1;
         player.vy = JUMP_V * 1.5; // extra-high bounce
         player.onGround = false;
         o.squash = 1;             // visual press
@@ -5408,8 +5454,9 @@
   let chestMsgTimer = 0;   // frames remaining to show it
   function showChestMsg(text) { chestMsg = text; chestMsgTimer = 150; }
 
-  // Reward table. Original rewards weigh 20 each (59% of chests together);
-  // the 7 newer perks weigh 8 each (41%), so the classics stay the most common.
+  // Reward table. Original rewards weigh 20 each (45.5% of chests together);
+  // the 7 newer perks weigh 8 each (31.8%), and the 5 trick chests weigh 40 in
+  // total (22.7%), so the classics stay the most common. Total weight: 176.
   function topUp(key, field, add) { // add to a counted perk up to its cap
     const before = field();
     return Math.min(PERK_CAPS[key], before + add);
@@ -5426,7 +5473,34 @@
     { w: 8, run() { slowMoSteps = SLOWMO_STEPS; showChestMsg("🎁 Chest: Slow-Mo! Run slower for 5 seconds 🐌"); } },
     { w: 8, run() { superJumpsLeft = topUp("jump", () => superJumpsLeft, 4); showChestMsg("🎁 Chest: Super Jump! Your next " + superJumpsLeft + " jumps go higher 🦘"); } },
     { w: 8, run() { saverLeft = topUp("saver", () => saverLeft, 1); showChestMsg("🎁 Chest: Streak Saver! Protects your streak from " + saverLeft + " mistake 🔥"); } },
+    // Trick chests: silly, mild, never cost lives or points.
+    { w: 10, run() { clearTricks(); zoomSteps = ZOOM_STEPS; showChestMsg("🎁 Trick chest! Zoomies! You run extra fast for 6 seconds 💨"); } },
+    { w: 10, run() { clearTricks(); bootsLeft = 3; showChestMsg("🎁 Trick chest! Heavy Boots! Your next 3 jumps are lower 🥾"); } },
+    { w: 8, run() { clearTricks(); quickLeft = 2; showChestMsg("🎁 Trick chest! Quick Quiz! Less time on the next 2 questions ⏱️"); } },
+    { w: 6, run() { fewerHelpers(); } },
+    { w: 6, run() { clearTricks(); hatOn = true; showChestMsg("🎁 Trick chest! Silly Hat! Look at you, so fancy 🎩"); } },
   ];
+  // Trick chest "Oops, Fewer Helpers": one stored helper floats away (a shield,
+  // or one use of a counted perk). With none stored it is just a joke.
+  function fewerHelpers() {
+    const have = [];
+    if (shieldActive) have.push(0);
+    if (fiftyLeft > 0) have.push(1);
+    if (skipsLeft > 0) have.push(2);
+    if (doubleLeft > 0) have.push(3);
+    if (saverLeft > 0) have.push(4);
+    if (superJumpsLeft > 0) have.push(5);
+    if (!have.length) { showChestMsg("🎁 Trick chest! Phew, nothing happened! 😅"); return; }
+    const k = have[Math.floor(Math.random() * have.length)];
+    if (k === 0) shieldActive = false;
+    else if (k === 1) fiftyLeft--;
+    else if (k === 2) skipsLeft--;
+    else if (k === 3) doubleLeft--;
+    else if (k === 4) saverLeft--;
+    else superJumpsLeft--;
+    const names = ["Shield", "a 50/50", "a Free Skip", "a Double Points use", "a Streak Saver", "a Super Jump"];
+    showChestMsg("🎁 Trick chest! Oops, " + names[k] + " floated away 🫧");
+  }
   const CHEST_TOTAL_WEIGHT = CHEST_REWARDS.reduce((t, r) => t + r.w, 0);
 
   function openChest() {
@@ -5644,6 +5718,7 @@
   // Small pill under the top bar listing active chest perks. The text is only
   // rebuilt when a number changes (signature), so there is no per-frame churn.
   let perkSig = -1, perkText = "";
+  let trickSig = -1, trickText = "";
   function drawPerkStrip() {
     const mag = Math.ceil(magnetSteps / 60), slow = Math.ceil(slowMoSteps / 60);
     const sig = fiftyLeft + skipsLeft * 8 + doubleLeft * 32 + saverLeft * 512 +
@@ -5660,17 +5735,41 @@
       if (slow) t.push("🐌" + slow + "s");
       perkText = t.join("  ");
     }
-    if (!perkText) return;
+    // Trick-chest disadvantages get their own warm-colored pill.
+    const zoom = Math.ceil(zoomSteps / 60);
+    const tsig = zoom + bootsLeft * 16 + quickLeft * 128 + (hatOn ? 1024 : 0);
+    if (tsig !== trickSig) {
+      trickSig = tsig;
+      const t = [];
+      if (zoom) t.push("💨" + zoom + "s");
+      if (bootsLeft) t.push("🥾" + bootsLeft);
+      if (quickLeft) t.push("⏱️" + quickLeft);
+      if (hatOn) t.push("🎩");
+      trickText = t.join("  ");
+    }
+    if (!perkText && !trickText) return;
     ctx.save();
     ctx.font = "bold 16px 'Comic Sans MS', 'Trebuchet MS', sans-serif";
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    const tw = ctx.measureText(perkText).width + 20;
-    ctx.fillStyle = "rgba(43,58,103,0.8)";
-    roundRect(8, 56, tw, 28, 10);
-    ctx.fill();
-    ctx.fillStyle = "#fff";
-    ctx.fillText(perkText, 18, 71);
+    let py = 56;
+    if (perkText) {
+      const tw = ctx.measureText(perkText).width + 20;
+      ctx.fillStyle = "rgba(43,58,103,0.8)";
+      roundRect(8, py, tw, 28, 10);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(perkText, 18, py + 15);
+      py += 32;
+    }
+    if (trickText) {
+      const tw = ctx.measureText(trickText).width + 20;
+      ctx.fillStyle = "rgba(214,90,20,0.88)";
+      roundRect(8, py, tw, 28, 10);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.fillText(trickText, 18, py + 15);
+    }
     ctx.restore();
     ctx.textAlign = "left";
   }
@@ -6379,6 +6478,20 @@
       ctx.fillRect(hx - hr, hy - hr + 2, hr * 2, 3);
       ctx.beginPath();
       ctx.ellipse(hx, hy - hr + 2, hr, 4, 0, Math.PI, 0);
+      ctx.fill();
+    }
+    // Trick chest "Silly Hat": a tilted party hat (cosmetic only)
+    if (hatOn) {
+      ctx.fillStyle = "#e84393";
+      ctx.beginPath();
+      ctx.moveTo(hx - 9, hy - hr + 3);
+      ctx.lineTo(hx + 4, hy - hr - 16);
+      ctx.lineTo(hx + 10, hy - hr + 3);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffd43b";
+      ctx.beginPath();
+      ctx.arc(hx + 4, hy - hr - 16, 3, 0, Math.PI * 2);
       ctx.fill();
     }
     // eyes
