@@ -479,6 +479,7 @@
       </button>
       <div id="accountDropdown" role="menu">
         <button class="menu-item" id="pauseBtn">⏸ Pause</button>
+        <button class="menu-item" id="fullscreenBtn" style="display:none">⛶ Full screen</button>
         <button class="menu-item" id="musicBtn">🎵 Music: On</button>
         <button class="menu-item" id="studentsBtn" style="display:none">👪 My students</button>
         <button class="menu-item" id="invitesBtn" style="display:none">📨 Invites / Link a grown-up</button>
@@ -6441,6 +6442,25 @@
     if (cssH > availH) { cssH = availH; cssW = cssH * aspect; }
     canvas.style.width = Math.floor(cssW) + "px";
     canvas.style.height = Math.floor(cssH) + "px";
+    // Crisp rendering: give the backing store one pixel per screen pixel, but
+    // keep drawing in the 800x400 logical space via a scale transform, so all
+    // game coordinates and physics stay unchanged. Capped to limit memory.
+    const s = Math.min(3, Math.max(1, (cssW * (window.devicePixelRatio || 1)) / W));
+    const bw = Math.round(W * s), bh = Math.round(H * s);
+    if (canvas.width !== bw || canvas.height !== bh) { canvas.width = bw; canvas.height = bh; }
+    ctx.setTransform(bw / W, 0, 0, bh / H, 0, 0);  }
+  // Optional full-screen button (hidden where the Fullscreen API is missing, e.g. iPhone Safari).
+  const fsBtn = document.getElementById("fullscreenBtn");
+  if (fsBtn && document.documentElement.requestFullscreen) {
+    fsBtn.style.display = "";
+    fsBtn.addEventListener("click", () => {
+      if (document.fullscreenElement) { document.exitFullscreen(); }
+      else { document.documentElement.requestFullscreen().catch(() => {}); }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      fsBtn.textContent = document.fullscreenElement ? "⛶ Exit full screen" : "⛶ Full screen";
+      fitCanvas();
+    });
   }
   window.addEventListener("resize", fitCanvas);
   window.addEventListener("orientationchange", fitCanvas);
