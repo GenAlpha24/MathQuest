@@ -68,9 +68,13 @@
   }
   window.Board = {
     load,
-    async submit(name, score, grade) {
+    async submit(getName, score, grade) {
       try {
-        if (!auth.currentUser) await signInAnonymously(auth);
+        await auth.authStateReady(); // restore the game login first, else a signed-in player looks signed out
+        const u = auth.currentUser;
+        let name = u && !u.isAnonymous ? (u.displayName || (u.email || '').split('@')[0]).trim().slice(0, 12) : '';
+        if (!u) await signInAnonymously(auth);
+        if (!name) name = getName();
         await setDoc(doc(db, "spellingScores", auth.currentUser.uid),
           { name, score, grade, updated: serverTimestamp() });
         load();
@@ -157,7 +161,7 @@ function right(pts){
   score+=pts; streak++; show();
   localStorage.spellScore=score;
   const g=$("level").selectedOptions[0].textContent.replace(/\D/g,"")||$("level").value.toUpperCase();
-  if(window.Board) window.Board.submit(getNick(),score,g.slice(0,3));
+  if(window.Board) window.Board.submit(getNick,score,g.slice(0,3));
   $("msg").innerHTML='<span class="ok">🎉 Great job! +'+pts+'</span>';
   speak("Great job!");
   setTimeout(next,1300);
