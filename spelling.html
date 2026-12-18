@@ -38,6 +38,7 @@
     <button id="skip">Skip ➜</button>
   </div>
   <div id="msg"></div>
+  <button id="nextBtn" style="display:none;font-size:1.6rem;padding:12px 28px">Next ➜</button>
 </main>
 <main>
   <h2>🏆 Global Leaderboard</h2>
@@ -117,6 +118,13 @@ let cur=null, tries=0, hintLevel=0, score=+localStorage.spellScore||0, streak=0,
 let nick=localStorage.spellName||"";
 const $=id=>document.getElementById(id);
 const mode=()=>$("mode").value;
+let waiting=false;
+function wait(on){ // after a finished question: lock the controls until Next is pressed
+  waiting=on; $("nextBtn").style.display=on?"":"none";
+  ["answer","check","hintBtn","skip"].forEach(id=>$(id).disabled=on);
+  $("choices").querySelectorAll("button").forEach(b=>b.disabled=on);
+  if(on) $("nextBtn").focus();
+}
 function getNick(){
   while(!nick){
     nick=(prompt("Pick a nickname for the leaderboard (max 12 letters).\nDon't use your real name!")||"").trim().slice(0,12);
@@ -135,6 +143,7 @@ function say(){
 }
 function pool(){ return DATA[$("level").value][$("diff").value].map(parse); }
 function next(){
+  wait(false);
   if(!queue.length) queue=pool().sort(()=>Math.random()-.5);
   cur=queue.pop(); tries=0; hintLevel=0;
   $("msg").textContent=""; $("hint").textContent=""; $("answer").value="";
@@ -158,15 +167,19 @@ function show(){
   $("stars").textContent="⭐".repeat(Math.min(Math.floor(score/10),20));
 }
 function right(pts){
+  if(waiting) return;
   score+=pts; streak++; show();
   localStorage.spellScore=score;
   const g=$("level").selectedOptions[0].textContent.replace(/\D/g,"")||$("level").value.toUpperCase();
   if(window.Board) window.Board.submit(getNick,score,g.slice(0,3));
-  $("msg").innerHTML='<span class="ok">🎉 Great job! +'+pts+'</span>';
+  const s=document.createElement("span"); s.className="ok";
+  s.textContent="🎉 Great job! +"+pts+(mode()==="spell"?" — "+cur.w:"");
+  $("msg").textContent=""; $("msg").appendChild(s);
   speak("Great job!");
-  setTimeout(next,1300);
+  wait(true);
 }
 function check(){
+  if(waiting) return;
   const a=$("answer").value.trim().toLowerCase();
   if(!a) return;
   if(a===cur.w) return right(Math.max(3-tries,1)*(hintLevel?1:2));
@@ -174,30 +187,36 @@ function check(){
   if(tries>=3){
     $("msg").innerHTML='<span class="no">The word is: <b>'+cur.w+'</b></span>';
     speak(cur.w.split("").join(" "));
-    setTimeout(next,3500);
+    wait(true);
   } else {
     $("msg").innerHTML='<span class="no">Almost! Try again 💪</span>';
     $("answer").select();
   }
 }
 function pick(btn,w){
+  if(waiting) return;
   if(w===cur.w) return right(tries?1:2);
   tries++; streak=0; show(); btn.disabled=true; btn.style.background="#bbb";
   if(tries>=2){
     $("msg").innerHTML='<span class="no">The word is: <b>'+cur.w+'</b></span>';
-    setTimeout(next,2500);
+    wait(true);
   } else $("msg").innerHTML='<span class="no">Not quite. Try again 💪</span>';
 }
 $("say").onclick=say;
 $("check").onclick=check;
 $("skip").onclick=next;
+$("nextBtn").onclick=()=>{ if(waiting) next(); };
+$("nextBtn").addEventListener("keydown",e=>{if(e.repeat)e.preventDefault();});
+document.addEventListener("keydown",e=>{ // Enter with focus elsewhere; Next and the answer box handle their own Enter
+  if(e.key==="Enter"&&waiting&&!e.repeat&&e.target!==$("nextBtn")&&e.target!==$("answer")){e.preventDefault();next();}
+});
 $("level").onchange=$("diff").onchange=$("mode").onchange=()=>{queue=[];next();};
 $("hintBtn").onclick=()=>{
   hintLevel++;
   const n=Math.min(hintLevel,cur.w.length-1);
   $("hint").textContent=cur.w.split("").map((c,i)=>i<n?c:"_").join(" ");
 };
-$("answer").addEventListener("keydown",e=>{if(e.key==="Enter")check();});
+$("answer").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();check();}});
 show(); next();
 </script>
 </body>
