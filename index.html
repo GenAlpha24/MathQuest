@@ -414,9 +414,11 @@
   #start > :last-child { margin-bottom:auto; }
   #homeCreate { display:none; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; margin:4px 0 14px; }
   #homeCreate.show { display:flex; }
-  #homeSpelling { display:flex; justify-content:center; margin:4px 0 14px; }
-  #homeSpelling a.btn { display:inline-block; text-decoration:none; background:#74c0fc; box-shadow:0 4px 0 #339af0; color:#fff; }
-  #homeSpelling a.btn:focus-visible { outline:3px solid #ff5a8c; }
+  #elaSpelling { display:none; flex-direction:column; align-items:center; gap:4px; margin:10px 0 0; }
+  #elaSpelling.show { display:flex; }
+  #elaSpelling a.btn { display:inline-block; text-decoration:none; background:#74c0fc; box-shadow:0 4px 0 #339af0; color:#fff; max-width:100%; }
+  #elaSpelling a.btn:focus-visible { outline:3px solid #ff5a8c; }
+  #elaSpelling span { font-size:14px; }
   #battle .monster-face { font-size: 44px; margin-bottom: 2px; }
   #battle .feedback { font-size: 18px; min-height: 22px; margin-top: 8px; }
   #battle .battle-tools { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; justify-content:center; }
@@ -643,9 +645,6 @@
         <button class="btn big" id="homeCreateBtn">✨ Create a Game</button>
         <button class="btn small" id="homeMyGamesBtn">🎮 My games</button>
       </div>
-      <div id="homeSpelling">
-        <a class="btn small" id="homeSpellingBtn" href="spelling.html" aria-label="Spelling Stars: open the spelling game">✏️ Spelling Stars</a>
-      </div>
       <div id="speedPick">
         <p style="margin-bottom:8px;">Pick the running speed:</p>
         <div id="speedButtons"></div>
@@ -653,6 +652,10 @@
       <div id="subjectPick">
         <p style="margin-bottom:8px;">Pick what you want to learn:</p>
         <div id="subjectButtons"></div>
+        <div id="elaSpelling">
+          <a class="btn small" id="elaSpellingBtn" href="spelling.html" aria-label="Spelling Stars: open the spelling game">✏️ Spelling Stars</a>
+          <span>Spell words and earn stars</span>
+        </div>
       </div>
       <div id="colorPick">
         <p style="margin-bottom:8px;">Pick your character's color:</p>
@@ -3920,6 +3923,7 @@
       };
       el.subjectButtons.appendChild(b);
     });
+    document.getElementById("elaSpelling").classList.toggle("show", subject === "ela");
   }
 
   // ---- Hair color selection ----
